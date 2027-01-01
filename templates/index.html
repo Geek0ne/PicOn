@@ -7,18 +7,18 @@
     <meta name="description" content="PicOn - 批量图片压缩、水印添加、格式转换 - 开箱即用的图片处理工具">
     
     <!-- Tailwind CSS -->
-    <link href="https://cdn.staticfile.net/tailwindcss/3.4.1/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.1/tailwind.css" rel="stylesheet" crossorigin="anonymous">
     
     <!-- Alpine.js -->
-    <script src="https://cdn.staticfile.net/alpinejs/3.13.5/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js"></script>
     
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.staticfile.net">
-    <link rel="preconnect" href="https://fonts.gstatic.net" crossorigin>
-    <link href="https://fonts.staticfile.net/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     
     <!-- Lucide Icons -->
-    <script src="https://cdn.staticfile.net/lucide/0.263.0/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
     
     <style>
         /* 基础样式重置 */
@@ -282,7 +282,7 @@
                                             <h3 class="font-medium text-slate-900 dark:text-white">原图预览</h3>
                                             <span class="text-sm text-slate-500 dark:text-slate-400" x-text="formatSize(originalFile.size)"></span>
                                         </div>
-                                        <div class="aspect-video bg-slate-50 dark:bg-slate-900 flex items-center justify-center overflow-hidden p-4">
+                                        <div class="aspect-video bg-slate-50 dark:bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center p-4">
                                             <img :src="originalPreview" alt="原图预览" class="max-w-full max-h-[400px] object-contain">
                                         </div>
                                         <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
@@ -297,7 +297,7 @@
                             <div class="space-y-6">
                                 <template x-if="!originalFile">
                                     <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 p-8 text-center animate-slide-up">
-                                        <i data-lucide="settings" class="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto mb-4"></i>
+                                        <i data-lucide="settings" class="w-12 h-12 text-slate-400 mx-auto mb-4"></i>
                                         <h3 class="text-lg font-medium text-slate-700 dark:text-slate-200 mb-2">请先上传图片</h3>
                                         <p class="text-slate-500 dark:text-slate-400">上传后可调整压缩、水印、格式等参数</p>
                                     </div>
@@ -798,6 +798,19 @@
             </div>
         </div>
     </template>
+    
+    <!-- 进度模态框：单图处理 -->
+    <template x-if="isProcessing">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-modal max-w-md w-full p-6 animate-scale-in text-center">
+                <div class="w-16 h-16 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="loader-2" class="w-8 h-8 text-primary-500 animate-spin"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-white">处理中...</h3>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">正在应用水印、压缩图片，请稍候</p>
+            </div>
+        </div>
+    </template>
 </div>
 
 <script>
@@ -1045,6 +1058,7 @@ function app() {
         
         // 文件处理工具
         formatSize(bytes) {
+            if (!bytes && bytes !== 0) return '-';
             if (bytes < 1024) return bytes + ' B';
             if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
             return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
@@ -1220,7 +1234,7 @@ function app() {
             this.originalPreview = '';
             this.watermarkImageFile = null;
             this.watermarkImagePreview = '';
-            this.currentTab = 'single';
+            this.currentTab = 'single',
         },
         
         // 批量处理
@@ -1321,19 +1335,9 @@ function app() {
             this.$nextTick(() => {
                 if (window.lucide) {
                     lucide.createIcons();
-                } else {
-                    console.warn('Lucide icons not loaded');
                 }
             });
         },
-    },
-    mounted() {
-        // 初始化 Lucide 图标
-        this.initLucide();
-        // 标签页切换时重新初始化图标
-        this.$watch('currentTab', () => {
-            this.$nextTick(() => this.initLucide());
-        });
     }
 }
 </script>
