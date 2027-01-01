@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  # Redis - 用于限流存储
+  redis:
+    image: redis:7-alpine
+    container_name: image-watermark-redis
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    networks:
+      - watermark-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # 后端应用
+  image-watermark:
+    build: .
+    container_name: image-watermark-web
+    environment:
+      # 认证配置（生产环境必须设置！）
+      - AUTH_USERNAME=admin
+      - AUTH_PASSWORD_HASH=${AUTH_PASSWORD_HASH}  # 运行前用 htpasswd 生成
+      # 限流配置
+      - RATE_LIMIT_DEFAULT=200 per hour;50 per minute
+      - RATE_LIMIT_PROCESS=30 per minute;10 per second
+      # Redis
+      - REDIS_URL=redis://redis:6379/0
+      # 文件清理
+      - FILE_MAX_AGE_HOURS=1
+      - CLEANUP_INTERVAL_SECONDS=300
+      # 日志
+      - LOG_LEVEL=INFO
+      - LOG_JSON=true
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./data/uploads:/tmp/uploads
+      - ./data/outputs:/tmp/outputs
+    networks:
+      - watermark-net
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  # Caddy - 自动 HTTPS 反代
+  caddy:
+    image: caddy:2-alpine
+    container_name: image-watermark-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - ./logs/caddy:/var/log/caddy
+    networks:
+      - watermark-net
+    restart: unless-stopped
+    depends_on:
+      - image-watermark
+
+networks:
+  watermark-net:
+    driver: bridge
+
+volumes:
+  redis_data:
+  caddy_data:
+  caddy_config:

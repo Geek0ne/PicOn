@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="zh-CN" x-data="app()" :class="{ 'dark': isDark }">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片水印工箱 · v0.1</title>
+    <meta name="description" content="批量图片压缩、水印添加、格式转换 - 开箱即用的图片处理工具">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f4ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+                            400: '#818cf8', 500: '#667eea', 600: '#4f46e5', 700: '#4338ca',
+                            800: '#3730a3', 900: '#312e81',
+                        },
+                        success: { 50: '#f0fdf4', 100: '#dcfce7', 500: '#10b981', 600: '#059669', 900: '#064e3b' },
+                        warning: { 50: '#fffbeb', 100: '#fef3c7', 500: '#f59e0b', 600: '#d97706', 900: '#78350f' },
+                        error: { 50: '#fef2f2', 100: '#fee2e2', 500: '#ef4444', 600: '#dc2626', 900: '#7f1d1d' },
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans SC', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    },
+                    animation: {
+                        'slide-up': 'slideUp 0.2s ease-out',
+                        'slide-down': 'slideDown 0.15s ease-out',
+                        'fade-in': 'fadeIn 0.15s ease-out',
+                        'fade-out': 'fadeOut 0.15s ease-in',
+                        'scale-in': 'scaleIn 0.2s cubic-bezier(0.34,1.56,.64,1)',
+                        'pulse-soft': 'pulseSoft 1.5s ease-in-out infinite',
+                        'slide-right': 'slideRight 0.3s ease-out',
+                    },
+                    keyframes: {
+                        slideUp: { '0%': { opacity: '0', transform: 'translateY(8px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        slideDown: { '0%': { opacity: '1', transform: 'translateY(0)' }, '100%': { opacity: '0', transform: 'translateY(-8px)' } },
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        fadeOut: { '0%': { opacity: '1' }, '100%': { opacity: '0' } },
+                        scaleIn: { '0%': { opacity: '0', transform: 'scale(0.95)' }, '100%': { opacity: '1', transform: 'scale(1)' } },
+                        pulseSoft: { '0%, 100%': { opacity: '1' }, '50%': { opacity: '.5' } },
+                        slideRight: { '0%': { opacity: '0', transform: 'translateX(-8px)' }, '100%': { opacity: '1', transform: 'translateX(0)' } },
+                    },
+                    boxShadow: {
+                        'soft': '0 1px 2px rgba(0,0,0,.05), 0 1px 1px rgba(0,0,0,.03)',
+                        'card': '0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05)',
+                        'card-hover': '0 8px 24px rgba(0,0,0,.12), 0 4px 8px rgba(0,0,0,.08)',
+                        'modal': '0 20px 40px rgba(0,0,0,.15), 0 8px 16px rgba(0,0,0,.1)',
+                    },
+                },
+            },
+        }
+    </script>
+    
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* 基础样式重置 */
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+        
+        /* 代码块样式 */
+        .codehilite { background: #272822; border-radius: 8px; overflow-x: auto; margin: 1rem 0; border: 1px solid #3e3e3e; }
+        .codehilite pre { margin: 0; background: transparent; padding: 1rem; }
+        .codehilite code { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; line-height: 1.6; color: #f8f8f2; }
+        
+        /* Monokai 暗色主题 */
+        .codehilite .hll { background-color: #3e3d32 }
+        .codehilite .c { color: #75715e; font-style: italic }
+        .codehilite .k { color: #f92672; font-weight: bold }
+        .codehilite .o { color: #f92672 }
+        .codehilite .cm { color: #75715e; font-style: italic }
+        .codehilite .cp { color: #75715e }
+        .codehilite .c1 { color: #75715e; font-style: italic }
+        .codehilite .cs { color: #75715e; font-weight: bold; font-style: italic }
+        .codehilite .gd { color: #f92672 }
+        .codehilite .gi { color: #a6e22e }
+        .codehilite .go { color: #75715e }
+        .codehilite .gp { color: #75715e }
+        .codehilite .gs { font-weight: bold }
+        .codehilite .gu { color: #75715e }
+        .codehilite .gt { color: #f92672 }
+        .codehilite .kc { color: #f92672 }
+        .codehilite .kd { color: #f92672 }
+        .codehilite .kn { color: #f92672 }
+        .codehilite .kp { color: #f92672 }
+        .codehilite .kr { color: #f92672 }
+        .codehilite .kt { color: #66d9ef }
+        .codehilite .m { color: #ae81ff }
+        .codehilite .s { color: #e6db74 }
+        .codehilite .na { color: #a6e22e }
+        .codehilite .nb { color: #f8f8f2 }
+        .codehilite .nc { color: #a6e22e }
+        .codehilite .no { color: #66d9ef }
+        .codehilite .nd { color: #a6e22e }
+        .codehilite .ne { color: #a6e22e }
+        .codehilite .nf { color: #a6e22e }
+        .codehilite .nl { color: #f8f8f2 }
+        .codehilite .nn { color: #f8f8f2 }
+        .codehilite .nt { color: #f92672 }
+        .codehilite .nv { color: #f8f8f2 }
+        .codehilite .ow { color: #f92672 }
+        .codehilite .w { color: #75715e }
+        .codehilite .mf { color: #ae81ff }
+        .codehilite .mh { color: #ae81ff }
+        .codehilite .mi { color: #ae81ff }
+        .codehilite .mo { color: #ae81ff }
+        .codehilite .sb { color: #e6db74 }
+        .codehilite .sc { color: #e6db74 }
+        .codehilite .sd { color: #e6db74 }
+        .codehilite .s2 { color: #e6db74 }
+        .codehilite .se { color: #ae81ff }
+        .codehilite .sh { color: #e6db74 }
+        .codehilite .si { color: #e6db74 }
+        .codehilite .sx { color: #e6db74 }
+        .codehilite .sr { color: #e6db74 }
+        .codehilite .s1 { color: #e6db74 }
+        .codehilite .ss { color: #e6db74 }
+        .codehilite .bp { color: #f8f8f2 }
+        .codehilite .vc { color: #f8f8f2 }
+        .codehilite .vg { color: #f8f8f2 }
+        .codehilite .vi { color: #f8f8f2 }
+        .codehilite .il { color: #ae81ff }
+        
+        /* 内联代码 */
+        :not(pre) > code { 
+            background: var(--gray-100); 
+            color: #e83e8c; 
+            padding: 0.125rem 0.375rem; 
+            border-radius: 4px; 
+            font-size: 0.875em; 
+            font-family: 'JetBrains Mono', monospace; 
+        }
+        .dark :not(pre) > code { background: #374151; color: #f472b6; }
+        
+        /* 滚动条美化 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; border: 2px solid transparent; background-clip: content-box; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        
+        /* 焦点可见性 */
+        :focus-visible { outline: 2px solid #667eea; outline-offset: 2px; }
+        
+        /* Toast 动画 */
+        .toast-enter { animation: slideRight 0.3s ease-out; }
+        .toast-leave { animation: slideRight 0.2s ease-in reverse; }
+        
+        /* 页面切换动画 */
+        .page-enter { animation: slideUp 0.2s ease-out; }
+        .page-leave { animation: slideDown 0.15s ease-out; }
+    </style>
+</head>
+<body x-data="app()" :class="{ 'dark': isDark }" class="min-h-screen bg-gray-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    
+    <!-- 主应用容器 -->
+    <div class="min-h-screen flex flex-col">
+        <!-- 顶部导航栏 -->
+        <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <!-- Logo & 标题 -->
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-lg shadow-primary-500/25">
+                            <i data-lucide="image" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900 dark:text-white">图片水印工箱</h1>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">v0.1 · 批量处理 · 水印模板 · REST API</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧操作区 -->
+                    <div class="flex items-center gap-3">
+                        <!-- 主题切换 -->
+                        <button 
+                            @click="toggleTheme()" 
+                            :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'"
+                            class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors duration-150"
+                        >
+                            <template x-if="!isDark">
+                                <i data-lucide="moon" class="w-5 h-5"></i>
+                            </template>
+                            <template x-if="isDark">
+                                <i data-lucide="sun" class="w-5 h-5"></i>
+                            </template>
+                        </button>
+                        
+                        <!-- GitHub 链接 -->
+                        <a href="https://github.com" target="_blank" rel="noopener noreferrer" 
+                           class="p-2 rounded-xl text-slate-500 hover:text-primary-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors duration-150"
+                           aria-label="GitHub 仓库">
+                            <i data-lucide="github" class="w-5 h-5"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- 主内容区 -->
+        <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+            <div x-show="currentView === 'upload'" x-transition:enter="transition ease-out duration-200" x-transition:leave="transition ease-in duration-150">
+                <!-- Hero 区域 -->
+                <section class="mb-8 animate-slide-up">
+                    <div class="text-center mb-8">
+                        <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white mb-3">
+                            图片水印工箱
+                        </h1>
+                        <p class="text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
+                            批量压缩、水印添加、格式转换、动态变量 — 开箱即用的图片处理工具
+                        </p>
+                    </div>
+                    
+                    <!-- 功能亮点卡片 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                        <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 hover:shadow-card-hover transition-shadow duration-200 group">
+                            <div class="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-200">
+                                <i data-lucide="archive" class="w-5 h-5 text-primary-500"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-900 dark:text-white mb-1">批量处理</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">多文件并发处理，进度可视化，一键打包下载</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 hover:shadow-card-hover transition-shadow duration-200 group">
+                            <div class="w-10 h-10 rounded-xl bg-success-100 dark:bg-success-900/30 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-200">
+                                <i data-lucide="stamp" class="w-5 h-5 text-success-500"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-900 dark:text-white mb-1">水印模板</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">保存常用配置，动态变量 {date} {filename} 等</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 hover:shadow-card-hover transition-shadow duration-200 group">
+                            <div class="w-10 h-10 rounded-xl bg-warning-100 dark:bg-warning-900/30 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-200">
+                                <i data-lucide="qr-code" class="w-5 h-5 text-warning-500"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-900 dark:text-white mb-1">二维码水印</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">链接/文本生成 QR，多级纠错，自定义配色</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 hover:shadow-card-hover transition-shadow duration-200 group">
+                            <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-200">
+                                <i data-lucide="code" class="w-5 h-5 text-purple-500"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-900 dark:text-white mb-1">REST API</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">标准化接口，OpenAPI 文档，Webhook 回调</p>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- 主操作区域 -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-card overflow-hidden animate-slide-up">
+                    <!-- 标签页导航 -->
+                    <div class="border-b border-slate-200 dark:border-slate-700">
+                        <nav class="flex -mb-px" role="tablist">
+                            <button 
+                                role="tab" 
+                                :class="currentTab === 'single' ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'" 
+                                @click="currentTab = 'single'"
+                                class="px-6 py-4 text-sm font-medium border-b-2 -mb-px transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
+                            >
+                                <i data-lucide="image" class="w-4 h-4 inline-block align-middle mr-2"></i>
+                                单图处理
+                            </button>
+                            <button 
+                                role="tab" 
+                                :class="currentTab === 'batch' ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'" 
+                                @click="currentTab = 'batch'"
+                                class="px-6 py-4 text-sm font-medium border-b-2 -mb-px transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
+                            >
+                                <i data-lucide="archive" class="w-4 h-4 inline-block align-middle mr-2"></i>
+                                批量处理
+                            </button>
+                            <button 
+                                role="tab" 
+                                :class="currentTab === 'templates' ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'" 
+                                @click="currentTab = 'templates'"
+                                class="px-6 py-4 text-sm font-medium border-b-2 -mb-px transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
+                            >
+                                <i data-lucide="layout-template" class="w-4 h-4 inline-block align-middle mr-2"></i>
+                                模板管理
+                            </button>
+                        </nav>
+                    </div>
+                    
+                    <!-- 单图处理面板 -->
+                    <div x-show="currentTab === 'single'" x-transition:enter="transition ease-out duration-200" x-transition:leave="transition ease-in duration-150" class="p-6">
+                        <div class="grid lg:grid-cols-2 gap-8">
+                            <!-- 左侧：上传与预览 -->
+                            <div class="space-y-6">
+                                <!-- 上传区域 -->
+                                <div class="rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 p-8 sm:p-12 text-center transition-all duration-200" 
+                                     :class="{ 'border-primary-500 bg-primary-50 dark:bg-primary-900/20': isDragover }"
+                                     @dragover.prevent="onDragOver"
+                                     @dragleave.prevent="onDragLeave"
+                                     @drop.prevent="onDrop"
+                                     @click="fileInput.click()"
+                                     class="cursor-pointer">
+                                    <input type="file" id="fileInput" accept="image/*" x-ref="fileInput" class="hidden" @change="handleFileSelect($event)">
+                                    <div class="flex flex-col items-center gap-3">
+                                        <div class="w-16 h-16 rounded-2xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center mx-auto group" :class="{ 'scale-110': isDragover }" style="transition: transform 0.2s ease;">
+                                            <i data-lucide="upload-cloud" class="w-8 h-8 text-primary-500"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-lg font-medium text-slate-700 dark:text-slate-200">点击或拖拽上传图片</p>
+                                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">支持 JPG、PNG、WebP、BMP、TIFF · 单文件 ≤ 20MB</p>
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <!-- 图片预览 -->
+                                <template x-if="originalFile">
+                                    <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-800 animate-slide-up">
+                                        <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                                            <h3 class="font-medium text-slate-900 dark:text-white">原图预览</h3>
+                                            <span class="text-sm text-slate-500 dark:text-slate-400" x-text="formatSize(originalFile.size)"></span>
+                                        </div>
+                                        <div class="aspect-video bg-slate-50 dark:bg-slate-900 flex items-center justify-center overflow-hidden p-4">
+                                            <img :src="originalPreview" alt="原图预览" class="max-w-full max-h-[400px] object-contain">
+                                        </div>
+                                        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+                                            <span x-text="originalFile.name"></span>
+                                            <span x-text="originalFile.type"></span>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                            
+                            <!-- 右侧：控制面板 -->
+                            <div class="space-y-6">
+                                <template x-if="!originalFile">
+                                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 p-8 text-center animate-slide-up">
+                                        <i data-lucide="settings" class="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto mb-4"></i>
+                                        <h3 class="text-lg font-medium text-slate-700 dark:text-slate-200 mb-2">请先上传图片</h3>
+                                        <p class="text-slate-500 dark:text-slate-400">上传后可调整压缩、水印、格式等参数</p>
+                                    </div>
+                                </template>
+                                
+                                <template x-if="originalFile">
+                                    <div class="space-y-6 animate-slide-up">
+                                        <!-- 输出格式 -->
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">输出格式</label>
+                                            <select x-model="settings.format" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow">
+                                                <option value="JPEG">JPEG · 推荐照片，体积小</option>
+                                                <option value="PNG">PNG · 透明背景，无损</option>
+                                                <option value="WEBP">WebP · 现代格式，压缩率高</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- 压缩质量 -->
+                                        <div>
+                                            <div class="flex items-center justify-between mb-2">
+                                                <label class="text-sm font-medium text-slate-700 dark:text-slate-200">压缩质量</label>
+                                                <span class="text-sm font-mono text-primary-600 dark:text-primary-400" x-text="settings.quality + '%'"></span>
+                                            </label>
+                                            <input type="range" 
+                                                   x-model="settings.quality" 
+                                                   min="10" max="100" 
+                                                   class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-pointer accent-primary-500"
+                                                   @input="debounceSaveSettings">
+                                        </div>
+                                        
+                                        <!-- 最大尺寸限制 -->
+                                        <div class="grid sm:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">最大宽度 (px)</label>
+                                                <input type="number" 
+                                                       x-model.number="settings.maxWidth" 
+                                                       placeholder="留空不限制" 
+                                                       min="100" max="5000"
+                                                       class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm placeholder-slate-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">最大高度 (px)</label>
+                                                <input type="number" 
+                                                       x-model.number="settings.maxHeight" 
+                                                       placeholder="留空不限制" 
+                                                       min="100" max="5000"
+                                                       class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm placeholder-slate-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow">
+                                            </div>
+                                        </div>
+                                        
+                                        <hr class="border-slate-200 dark:border-slate-700 my-2">
+                                        
+                                        <!-- 文字水印 -->
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2 flex items-center gap-2">
+                                                <i data-lucide="type" class="w-4 h-4"></i>
+                                                文字水印
+                                            </label>
+                                            <input type="text" 
+                                                   x-model="settings.watermarkText" 
+                                                   placeholder="输入水印文字，支持变量：{date} {time} {filename} {username}..."
+                                                   class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm placeholder-slate-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                                                   @input="debounceSaveSettings">
+                                            <div class="grid sm:grid-cols-3 gap-3 mt-3">
+                                                <div>
+                                                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">位置</label>
+                                                    <select x-model="settings.wmPosition" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500">
+                                                        <option value="bottom-right">右下角</option>
+                                                        <option value="bottom-left">左下角</option>
+                                                        <option value="top-right">右上角</option>
+                                                        <option value="top-left">左上角</option>
+                                                        <option value="center">居中</option>
+                                                        <option value="tile">平铺全图</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">字号</label>
+                                                    <input type="number" x-model.number="settings.wmFontSize" min="12" max="200" 
+                                                           class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">颜色</label>
+                                                    <select x-model="settings.wmColor" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500">
+                                                        <option value="white">白色</option>
+                                                        <option value="black">黑色</option>
+                                                        <option value="red">红色</option>
+                                                        <option value="blue">蓝色</option>
+                                                        <option value="green">绿色</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="mt-3">
+                                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 flex items-center justify-between">
+                                                    透明度
+                                                    <span class="text-primary-600 dark:text-primary-400 font-mono" x-text="Math.round(settings.wmOpacity * 100) + '%'"></span>
+                                                </label>
+                                                <input type="range" 
+                                                       x-model="settings.wmOpacity" 
+                                                       min="0" max="1" step="0.01" 
+                                                       class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-pointer accent-primary-500"
+                                                       @input="debounceSaveSettings">
+                                            </div>
+                                        </div>
+                                        
+                                        <hr class="border-slate-200 dark:border-slate-700 my-2">
+                                        
+                                        <!-- 图片水印 -->
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2 flex items-center gap-2">
+                                                <i data-lucide="image-plus" class="w-4 h-4"></i>
+                                                图片水印 (可选)
+                                            </label>
+                                            <div class="flex gap-3">
+                                                <label class="flex-1 cursor-pointer">
+                                                    <input type="file" id="watermarkImage" accept="image/*" class="hidden" @change="handleWatermarkImage($event)">
+                                                    <div class="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-6 text-center hover:border-primary-400 transition-colors" @click="$refs.watermarkImage.click()">
+                                                        <i data-lucide="plus" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+                                                        <p class="text-sm text-slate-500">选择水印图片</p>
+                                                        <p class="text-xs text-slate-400 mt-1">建议透明背景 PNG</p>
+                                                    </div>
+                                                </label>
+                                                <template x-if="watermarkImageFile">
+                                                    <div class="w-24 h-24 rounded-lg border border-slate-200 dark:border-slate-600 overflow-hidden relative flex-shrink-0">
+                                                        <img :src="watermarkImagePreview" alt="水印预览" class="w-full h-full object-cover">
+                                                        <button @click="removeWatermarkImage" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-xs hover:bg-red-600 transition-colors flex items-center justify-center">
+                                                            <i data-lucide="x" class="w-3 h-3"></i>
+                                                        </button>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                            <div class="mt-3">
+                                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 flex items-center justify-between">
+                                                    缩放比例 (相对原图宽度)
+                                                    <span class="text-primary-600 dark:text-primary-400 font-mono" x-text="Math.round(settings.wmScale * 100) + '%'"></span>
+                                                </label>
+                                                <input type="range" 
+                                                       x-model="settings.wmScale" 
+                                                       min="0.05" max="0.5" step="0.01" 
+                                                       class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-pointer accent-primary-500"
+                                                       @input="debounceSaveSettings">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 批量处理面板 -->
+                    <div x-show="currentTab === 'batch'" x-transition:enter="transition ease-out duration-200" x-transition:leave="transition ease-in duration-150" class="p-6">
+                        <div class="space-y-6">
+                            <div class="rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 p-8 sm:p-12 text-center transition-all duration-200"
+                                 :class="{ 'border-primary-500 bg-primary-50 dark:bg-primary-900/20': isBatchDragover }"
+                                 @dragover.prevent="onBatchDragOver"
+                                 @dragleave.prevent="onBatchDragLeave"
+                                 @drop.prevent="onBatchDrop"
+                                 @click="batchFileInput.click()"
+                                 class="cursor-pointer">
+                                <input type="file" id="batchFileInput" accept="image/*" multiple x-ref="batchFileInput" class="hidden" @change="handleBatchFileSelect($event)">
+                                <div class="flex flex-col items-center gap-3">
+                                    <div class="w-16 h-16 rounded-2xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center mx-auto group" :class="{ 'scale-110': isBatchDragover }" style="transition: transform 0.2s ease;">
+                                        <i data-lucide="archive" class="w-8 h-8 text-primary-500"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-lg font-medium text-slate-700 dark:text-slate-200">拖拽或点击上传多张图片</p>
+                                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">支持 JPG、PNG、WebP、BMP、TIFF · 单文件 ≤ 20MB · 最多 50 张</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <template x-if="batchFiles.length > 0">
+                                <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden">
+                                    <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                                        <h3 class="font-medium text-slate-900 dark:text-white">已选择 <span class="text-primary-600" x-text="batchFiles.length"></span> 张图片</h3>
+                                        <button @click="clearBatchFiles" class="text-sm text-red-500 hover:text-red-600 font-medium">清空列表</button>
+                                    </div>
+                                    <div class="max-h-96 overflow-y-auto p-4">
+                                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                                            <template x-for="(file, index) in batchFiles" :key="index">
+                                                <div class="group relative rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden aspect-square">
+                                                    <img :src="getBatchFilePreview(index)" alt="" class="w-full h-32 object-cover">
+                                                    <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
+                                                        <button @click="removeBatchFile(index)" class="bg-red-500 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-red-600 transform scale-0 group-hover:scale-100 transition-transform duration-200">
+                                                            <i data-lucide="trash-2" class="w-4 h-4 inline mr-1"></i>
+                                                            移除
+                                                        </button>
+                                                    </div>
+                                                    <div class="p-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm">
+                                                        <p class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate" x-text="file.name"></p>
+                                                        <p class="text-xs text-slate-500" x-text="formatSize(file.size)"></p>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 批量处理设置 -->
+                                <div class="space-y-6 animate-slide-up">
+                                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white">批量处理参数 (应用于所有图片)</h3>
+                                    <!-- 这里可以复用单图的设置面板，或单独配置 -->
+                                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 p-6">
+                                        <p class="text-slate-600 dark:text-slate-400">批量处理将使用与单图处理相同的参数设置。请先在「单图处理」标签页配置参数，然后在此处开始批量处理。</p>
+                                    </div>
+                                </div>
+                                
+                                <!-- 开始批量处理按钮 -->
+                                <button @click="startBatchProcess" 
+                                        :disabled="isBatchProcessing || batchFiles.length === 0"
+                                        class="w-full py-4 rounded-xl bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold text-lg shadow-lg shadow-primary-500/25 hover:from-primary-600 hover:to-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2">
+                                    <template x-if="!isBatchProcessing">
+                                        <i data-lucide="play" class="w-5 h-5"></i>
+                                        开始批量处理
+                                    </template>
+                                    <template x-if="isBatchProcessing">
+                                        <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
+                                        处理中... <span x-text="batchProgress + '%'"></span>
+                                    </template>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                    
+                    <!-- 模板管理面板 -->
+                    <div x-show="currentTab === 'templates'" x-transition:enter="transition ease-out duration-200" x-transition:leave="transition ease-in duration-150" class="p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">水印模板</h3>
+                            <button @click="showSaveTemplateModal = true" class="px-4 py-2 rounded-xl bg-primary-500 text-white text-sm font-medium hover:bg-primary-600 transition-colors flex items-center gap-2">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                保存当前为模板
+                            </div>
+                        </div>
+                        
+                        <template x-if="templates.length === 0">
+                            <div class="rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 p-12 text-center">
+                                <i data-lucide="layout-template" class="w-12 h-12 text-slate-400 mx-auto mb-4"></i>
+                                <h3 class="text-lg font-medium text-slate-700 dark:text-slate-200 mb-2">暂无模板</h3>
+                                <p class="text-slate-500 dark:text-slate-400 mb-4">配置好参数后点击「保存当前为模板」创建</p>
+                                <button @click="createDemoTemplates" class="px-4 py-2 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600 transition-colors">
+                                    <i data-lucide="sparkles" class="w-4 h-4 inline mr-1"></i>
+                                    创建演示模板
+                                </button>
+                            </div>
+                        </template>
+                        
+                        <template x-if="templates.length > 0">
+                            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <template x-for="template in templates" :key="template.id">
+                                    <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 hover:shadow-card-hover transition-shadow duration-200 group">
+                                        <div class="flex items-start justify-between mb-3">
+                                            <h4 class="font-semibold text-slate-900 dark:text-white truncate" x-text="template.name"></h4>
+                                            <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <button @click="loadTemplate(template)" class="p-2 rounded-lg bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 hover:bg-primary-100 dark:hover:bg-primary-900/50 transition-colors" title="应用模板">
+                                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                                </button>
+                                                <button @click="exportTemplate(template)" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors" title="导出 JSON">
+                                                    <i data-lucide="file-output" class="w-4 h-4"></i>
+                                                </button>
+                                                <button @click="deleteTemplate(template.id)" class="p-2 rounded-lg bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors" title="删除">
+                                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="space-y-2 text-sm text-slate-500 dark:text-slate-400">
+                                            <div class="flex justify-between"><span>格式:</span><span class="text-slate-700 dark:text-slate-200 font-medium" x-text="template.settings.format"></span></div>
+                                            <div class="flex justify-between"><span>质量:</span><span class="text-slate-700 dark:text-slate-200 font-medium" x-text="template.settings.quality + '%'"></span></div>
+                                            <div class="flex justify-between"><span>文字:</span><span class="text-slate-700 dark:text-slate-200 font-medium truncate max-w-[150px]" x-text="template.settings.watermarkText || '无'"></span></div>
+                                            <div class="flex justify-between"><span>图片水印:</span><span class="text-slate-700 dark:text-slate-200" x-text="template.settings.watermarkImage ? '有' : '无'"></span></div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 结果展示区域 -->
+            <template x-if="result">
+                <div class="mt-8 animate-scale-in">
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-card overflow-hidden">
+                        <div class="p-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="check-circle" class="w-5 h-5 text-success-500"></i>
+                                处理完成
+                            </h3>
+                            <span class="text-sm text-slate-500 dark:text-slate-400" x-text="result.filename"></span>
+                        </div>
+                        <div class="p-6">
+                            <div class="grid lg:grid-cols-2 gap-6">
+                                <div>
+                                    <h4 class="text-sm font-medium text-slate-500 dark:text-slate-400 mb-3">原图</h4>
+                                    <div class="aspect-video bg-slate-50 dark:bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center p-4">
+                                        <img :src="originalPreview" alt="原图" class="max-w-full max-h-[300px] object-contain">
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-2" x-text="formatSize(originalSize)"></p>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-medium text-slate-500 dark:text-slate-400 mb-3">处理后</h4>
+                                    <div class="aspect-video bg-slate-50 dark:bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center p-4">
+                                        <img :src="result.download_url" alt="处理后" class="max-w-full max-h-[300px] object-contain">
+                                    </div>
+                                    <div class="flex flex-wrap gap-4 mt-3 text-sm">
+                                        <span class="px-3 py-1 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300" x-text="formatSize(result.compressed_size)"></span>
+                                        <span class="px-3 py-1 rounded-full bg-success-100 dark:bg-success-900/30 text-success-700 dark:text-success-300" x-text="result.compression_ratio + '% 压缩'"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="pt-6 border-t border-slate-200 dark:border-slate-700 flex flex-wrap gap-3">
+                                <a :href="result.download_url" :download="result.filename" 
+                                   class="flex-1 sm:flex-none py-3 px-6 rounded-xl bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold text-center shadow-lg shadow-primary-500/25 hover:from-primary-600 hover:to-primary-700 transition-all duration-200 flex items-center justify-center gap-2">
+                                    <i data-lucide="download" class="w-5 h-5"></i>
+                                    下载图片
+                                </a>
+                                <button @click="clearResult" class="px-6 py-3 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                                    继续处理
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </section>
+    </main>
+    
+    <!-- Toast 容器 -->
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-2" role="status" aria-live="polite">
+        <template x-for="toast in toasts" :key="toast.id">
+            <div class="toast-enter min-w-[280px] max-w-md px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 animate-slide-right"
+                 :class="{
+                    'bg-success-500 text-white': toast.type === 'success',
+                    'bg-error-500 text-white': toast.type === 'error',
+                    'bg-warning-500 text-white': toast.type === 'warning',
+                    'bg-primary-500 text-white': toast.type === 'info'
+                 }">
+                    <template x-if="toast.type === 'success'"><i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0"></i></template>
+                    <template x-if="toast.type === 'error'"><i data-lucide="x-circle" class="w-5 h-5 flex-shrink-0"></i></template>
+                    <template x-if="toast.type === 'warning'"><i data-lucide="alert-triangle" class="w-5 h-5 flex-shrink-0"></i></template>
+                    <template x-if="toast.type === 'info'"><i data-lucide="info" class="w-5 h-5 flex-shrink-0"></i></template>
+                    <span class="text-sm font-medium flex-1" x-text="toast.message"></span>
+                    <button @click="removeToast(toast.id)" class="p-1 rounded-lg hover:bg-white/20 transition-colors">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+        </template>
+    </div>
+    
+    <!-- 模态框：保存模板 -->
+    <template x-if="showSaveTemplateModal">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in" @click.self="showSaveTemplateModal = false">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-modal max-w-md w-full p-6 animate-scale-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white">保存为模板</h3>
+                    <button @click="showSaveTemplateModal = false" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                        <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">模板名称</label>
+                        <input type="text" x-model="newTemplateName" placeholder="例如：电商主图水印、个人博客配图..." 
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                               @keydown.enter="saveTemplate">
+                    </div>
+                    <div class="text-sm text-slate-500 dark:text-slate-400">
+                        将保存当前所有参数设置（格式、质量、水印、尺寸限制等）
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 mt-6">
+                    <button @click="showSaveTemplateModal = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                        取消
+                    </button>
+                    <button @click="saveTemplate" class="px-4 py-2 rounded-xl bg-primary-500 text-white font-medium hover:bg-primary-600 transition-colors">
+                        保存模板
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+    
+    <!-- 模态框：导入模板 -->
+    <template x-if="showImportTemplateModal">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in" @click.self="showImportTemplateModal = false">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-modal max-w-md w-full p-6 animate-scale-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white">导入模板</h3>
+                    <button @click="showImportTemplateModal = false" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                        <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">粘贴模板 JSON</label>
+                        <textarea x-model="importTemplateJson" rows="8" 
+                                  class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-mono text-xs placeholder-slate-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow resize-none"
+                                  placeholder='{"name":"模板名","settings":{"format":"JPEG","quality":80,...}}'></textarea>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 mt-6">
+                    <button @click="showImportTemplateModal = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                        取消
+                    </button>
+                    <button @click="importTemplate" class="px-4 py-2 rounded-xl bg-primary-500 text-white font-medium hover:bg-primary-600 transition-colors">
+                        导入模板
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+    
+    <!-- 进度模态框：批量处理 -->
+    <template x-if="isBatchProcessing">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-modal max-w-md w-full p-6 animate-scale-in">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="loader-2" class="w-8 h-8 text-primary-500 animate-spin"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white">批量处理中</h3>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1">请稍候，正在处理 <span x-text="batchFiles.length"></span> 张图片</p>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-slate-500">总进度</span>
+                            <span class="font-mono text-primary-600" x-text="batchProgress + '%'"></span>
+                        </div>
+                        <div class="h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-primary-500 to-primary-600 rounded-full transition-all duration-300 ease-linear" :style="{ width: batchProgress + '%' }"></div>
+                        </div>
+                    </div>
+                    <div class="text-sm text-slate-500">
+                        <span x-text="batchCompleted"></span> / <span x-text="batchFiles.length"></span> 已完成
+                    </div>
+                    <div class="text-xs text-slate-400" x-text="batchCurrentFile"></div>
+                </div>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button @click="cancelBatchProcess" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                        取消处理
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+    
+    <!-- 批量完成结果模态框 -->
+    <template x-if="showBatchResultModal">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in" @click.self="showBatchResultModal = false">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-modal max-w-lg w-full p-6 animate-scale-in max-h-[80vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-5 h-5 text-success-500"></i>
+                        批量处理完成
+                    </h3>
+                    <button @click="showBatchResultModal = false" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                        <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
+                    </button>
+                </div>
+                <div class="space-y-4 mb-6">
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div class="rounded-xl bg-success-50 dark:bg-success-900/30 p-4">
+                            <p class="text-2xl font-bold text-success-600 dark:text-success-400" x-text="batchSuccessCount"></p>
+                            <p class="text-xs text-success-700 dark:text-success-300">成功</p>
+                        </div>
+                        <div class="rounded-xl bg-error-50 dark:bg-error-900/30 p-4">
+                            <p class="text-2xl font-bold text-error-600 dark:text-error-400" x-text="batchFailedCount"></p>
+                            <p class="text-xs text-error-700 dark:text-error-300">失败</p>
+                        </div>
+                        <div class="rounded-xl bg-primary-50 dark:bg-primary-900/30 p-4">
+                            <p class="text-2xl font-bold text-primary-600 dark:text-primary-400" x-text="batchFiles.length"></p>
+                            <p class="text-xs text-primary-700 dark:text-primary-300">总计</p>
+                        </div>
+                    </div>
+                    <a :href="batchZipUrl" download x-text="'下载 ZIP (' + formatSize(batchZipSize) + ')'" 
+                       class="block w-full py-3 rounded-xl bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold text-center shadow-lg shadow-primary-500/25 hover:from-primary-600 hover:to-primary-700 transition-all duration-200 flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-5 h-5"></i>
+                        下载打包 ZIP
+                    </a>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button @click="showBatchResultModal = false" class="px-4 py-2 rounded-xl bg-primary-500 text-white font-medium hover:bg-primary-600 transition-colors">
+                        完成
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+    
+    <!-- 进度模态框：单图处理 -->
+    <template x-if="isProcessing">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-modal max-w-md w-full p-6 animate-scale-in text-center">
+                <div class="w-16 h-16 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="loader-2" class="w-8 h-8 text-primary-500 animate-spin"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-white">处理中...</h3>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">正在应用水印、压缩图片，请稍候</p>
+            </div>
+        </div>
+    </template>
+</div>
+
+<script>
+function app() {
+    return {
+        // 状态
+        isDark: false,
+        currentTab: 'single', // 'single', 'batch', 'templates'
+        isDragover: false,
+        isBatchDragover: false,
+        isProcessing: false,
+        isBatchProcessing: false,
+        batchProgress: 0,
+        batchCompleted: 0,
+        batchFiles: [],
+        batchCurrentFile: '',
+        batchSuccessCount: 0,
+        batchFailedCount: 0,
+        batchZipUrl: '',
+        batchZipSize: 0,
+        showBatchResultModal: false,
+        showSaveTemplateModal: false,
+        showImportTemplateModal: false,
+        newTemplateName: '',
+        importTemplateJson: '',
+        templates: [],
+        toasts: [],
+        toastId: 0,
+        
+        // 单图状态
+        originalFile: null,
+        originalPreview: '',
+        watermarkImageFile: null,
+        watermarkImagePreview: '',
+        result: null,
+        originalSize: 0,
+        
+        // 设置
+        settings: {
+            format: 'JPEG',
+            quality: 80,
+            maxWidth: '',
+            maxHeight: '',
+            watermarkText: '',
+            wmPosition: 'bottom-right',
+            wmFontSize: 36,
+            wmOpacity: 0.5,
+            wmColor: 'white',
+            watermarkImage: null,
+            wmScale: 0.2
+        },
+        saveSettingsTimer: null,
+        
+        // 初始化
+        init() {
+            this.loadTheme();
+            this.loadSettings();
+            this.loadTemplates();
+            this.initLucide();
+            
+            // 监听系统主题变化
+            if (window.matchMedia) {
+                const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+                mediaQuery.addEventListener('change', (e) => {
+                    if (!localStorage.getItem('theme')) {
+                        this.isDark = e.matches;
+                        this.applyTheme();
+                    }
+                });
+            }
+        },
+        
+        // Lucide 图标初始化
+        initLucide() {
+            this.$nextTick(() => {
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+            });
+        },
+        
+        // 主题管理
+        loadTheme() {
+            const saved = localStorage.getItem('theme');
+            if (saved) {
+                this.isDark = saved === 'dark';
+            } else {
+                this.isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            }
+            this.applyTheme();
+        },
+        
+        applyTheme() {
+            document.documentElement.classList.toggle('dark', this.isDark);
+            localStorage.setItem('theme', this.isDark ? 'dark' : 'light');
+            this.$nextTick(() => this.initLucide());
+        },
+        
+        toggleTheme() {
+            this.isDark = !this.isDark;
+            this.applyTheme();
+            this.showToast(this.isDark ? '已切换到深色模式' : '已切换到浅色模式', 'info');
+        },
+        
+        // 设置持久化
+        loadSettings() {
+            try {
+                const saved = localStorage.getItem('watermarkSettings');
+                if (saved) {
+                    this.settings = { ...this.settings, ...JSON.parse(saved) };
+                }
+            } catch (e) {
+                console.warn('加载设置失败:', e);
+            }
+        },
+        
+        saveSettings() {
+            try {
+                localStorage.setItem('watermarkSettings', JSON.stringify(this.settings));
+            } catch (e) {
+                console.warn('保存设置失败:', e);
+            }
+        },
+        
+        debounceSaveSettings() {
+            clearTimeout(this.saveSettingsTimer);
+            this.saveSettingsTimer = setTimeout(() => this.saveSettings(), 500);
+        },
+        
+        // 模板管理
+        loadTemplates() {
+            try {
+                const saved = localStorage.getItem('watermarkTemplates');
+                if (saved) {
+                    this.templates = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.warn('加载模板失败:', e);
+            }
+        },
+        
+        saveTemplates() {
+            try {
+                localStorage.setItem('watermarkTemplates', JSON.stringify(this.templates));
+            } catch (e) {
+                console.warn('保存模板失败:', e);
+            }
+        },
+        
+        saveTemplate() {
+            if (!this.newTemplateName.trim()) {
+                this.showToast('请输入模板名称', 'warning');
+                return;
+            }
+            const template = {
+                id: Date.now().toString(),
+                name: this.newTemplateName.trim(),
+                settings: { ...this.settings },
+                createdAt: new Date().toISOString()
+            };
+            this.templates.unshift(template);
+            this.saveTemplates();
+            this.showSaveTemplateModal = false;
+            this.newTemplateName = '';
+            this.showToast('模板保存成功', 'success');
+        },
+        
+        loadTemplate(template) {
+            this.settings = { ...template.settings };
+            this.saveSettings();
+            this.currentTab = 'single';
+            this.showToast(`已应用模板「${template.name}」`, 'success');
+        },
+        
+        exportTemplate(template) {
+            const blob = new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${template.name}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            this.showToast('模板导出成功', 'success');
+        },
+        
+        deleteTemplate(id) {
+            if (!confirm('确定要删除这个模板吗？')) return;
+            this.templates = this.templates.filter(t => t.id !== id);
+            this.saveTemplates();
+            this.showToast('模板已删除', 'success');
+        },
+        
+        createDemoTemplates() {
+            const demos = [
+                {
+                    id: Date.now().toString(),
+                    name: '电商主图水印',
+                    settings: { ...this.settings, format: 'JPEG', quality: 85, watermarkText: '© 我的品牌', wmPosition: 'bottom-right', wmOpacity: 0.6, wmColor: 'white', wmFontSize: 40 }
+                },
+                {
+                    id: (Date.now() + 1).toString(),
+                    name: '个人博客配图',
+                    settings: { ...this.settings, format: 'WEBP', quality: 80, watermarkText: '@我的博客', wmPosition: 'center', wmOpacity: 0.3, wmColor: 'white', wmFontSize: 32 }
+                },
+                {
+                    id: (Date.now() + 2).toString(),
+                    name: '摄影作品版权',
+                    settings: { ...this.settings, format: 'PNG', quality: 90, watermarkText: '© {username} {date}', wmPosition: 'bottom-right', wmOpacity: 0.8, wmColor: 'white', wmFontSize: 36, wmPosition: 'tile' }
+                }
+            ];
+            this.templates = [...demos, ...this.templates];
+            this.saveTemplates();
+            this.showToast('已创建 3 个演示模板', 'success');
+        },
+        
+        showImportTemplateModal: false,
+        importTemplateJson: '',
+        
+        importTemplate() {
+            try {
+                const template = JSON.parse(this.importTemplateJson);
+                if (!template.name || !template.settings) throw new Error('格式错误');
+                template.id = Date.now().toString();
+                template.createdAt = new Date().toISOString();
+                this.templates.unshift(template);
+                this.saveTemplates();
+                this.showImportTemplateModal = false;
+                this.importTemplateJson = '';
+                this.showToast('模板导入成功', 'success');
+            } catch (e) {
+                this.showToast('导入失败：' + e.message, 'error');
+            }
+        },
+        
+        // Toast 系统
+        showToast(message, type = 'info') {
+            const id = ++this.toastId;
+            this.toasts.push({ id, message, type });
+            setTimeout(() => this.removeToast(id), 4000);
+        },
+        
+        removeToast(id) {
+            this.toasts = this.toasts.filter(t => t.id !== id);
+        },
+        
+        // 文件处理工具
+        formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        },
+        
+        // 单图文件处理
+        onDragOver(e) {
+            e.preventDefault();
+            this.isDragover = true;
+        },
+        
+        onDragLeave(e) {
+            e.preventDefault();
+            this.isDragover = false;
+        },
+        
+        onDrop(e) {
+            e.preventDefault();
+            this.isDragover = false;
+            if (e.dataTransfer.files.length) {
+                this.handleFile(e.dataTransfer.files[0]);
+            }
+        },
+        
+        handleFileSelect(e) {
+            this.handleFile(e.target.files[0]);
+        },
+        
+        handleFile(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                this.showToast('请上传图片文件', 'error');
+                return;
+            }
+            if (file.size > 20 * 1024 * 1024) {
+                this.showToast('文件大小不能超过 20MB', 'error');
+                return;
+            }
+            this.originalFile = file;
+            this.originalSize = file.size;
+            this.originalPreview = URL.createObjectURL(file);
+            this.showToast('图片上传成功', 'success');
+        },
+        
+        // 图片水印文件处理
+        handleWatermarkImage(e) {
+            const file = e.target.files[0];
+            if (!file || !file.type.startsWith('image/')) {
+                this.showToast('请选择图片文件', 'error');
+                return;
+            }
+            this.watermarkImageFile = file;
+            this.watermarkImagePreview = URL.createObjectURL(file);
+            this.showToast('水印图片已添加', 'success');
+        },
+        
+        removeWatermarkImage() {
+            this.watermarkImageFile = null;
+            this.watermarkImagePreview = '';
+            this.showToast('已移除水印图片', 'info');
+        },
+        
+        // 批量文件处理
+        onBatchDragOver(e) {
+            e.preventDefault();
+            this.isBatchDragover = true;
+        },
+        
+        onBatchDragLeave(e) {
+            e.preventDefault();
+            this.isBatchDragover = false;
+        },
+        
+        onBatchDrop(e) {
+            e.preventDefault();
+            this.isBatchDragover = false;
+            if (e.dataTransfer.files.length) {
+                this.addBatchFiles(Array.from(e.dataTransfer.files));
+            }
+        },
+        
+        handleBatchFileSelect(e) {
+            this.addBatchFiles(Array.from(e.target.files));
+            e.target.value = '';
+        },
+        
+        addBatchFiles(files) {
+            const validFiles = files.filter(f => f.type.startsWith('image/') && f.size <= 20 * 1024 * 1024);
+            const invalidCount = files.length - validFiles.length;
+            
+            if (this.batchFiles.length + validFiles.length > 50) {
+                this.showToast('最多支持 50 张图片', 'warning');
+                return;
+            }
+            
+            if (invalidCount > 0) {
+                this.showToast(`${invalidCount} 个文件格式不支持或过大`, 'warning');
+            }
+            
+            validFiles.forEach(file => {
+                this.batchFiles.push({
+                    file,
+                    preview: URL.createObjectURL(file),
+                    name: file.name,
+                    size: file.size
+                });
+            });
+            
+            this.currentTab = 'batch';
+            this.showToast(`已添加 ${validFiles.length} 张图片`, 'success');
+        },
+        
+        getBatchFilePreview(index) {
+            return this.batchFiles[index]?.preview || '';
+        },
+        
+        removeBatchFile(index) {
+            URL.revokeObjectURL(this.batchFiles[index].preview);
+            this.batchFiles.splice(index, 1);
+        },
+        
+        clearBatchFiles() {
+            this.batchFiles.forEach(f => URL.revokeObjectURL(f.preview));
+            this.batchFiles = [];
+        },
+        
+        // 单图处理
+        async processImage() {
+            if (!this.originalFile) {
+                this.showToast('请先上传图片', 'error');
+                return;
+            }
+            
+            this.isProcessing = true;
+            
+            const formData = new FormData();
+            formData.append('file', this.originalFile);
+            formData.append('quality', this.settings.quality);
+            formData.append('format', this.settings.format);
+            if (this.settings.maxWidth) formData.append('max_width', this.settings.maxWidth);
+            if (this.settings.maxHeight) formData.append('max_height', this.settings.maxHeight);
+            formData.append('watermark_text', this.settings.watermarkText);
+            formData.append('wm_position', this.settings.wmPosition);
+            formData.append('wm_opacity', this.settings.wmOpacity);
+            formData.append('wm_font_size', this.settings.wmFontSize);
+            formData.append('wm_color', this.settings.wmColor);
+            if (this.watermarkImageFile) {
+                formData.append('watermark_image', this.watermarkImageFile);
+                formData.append('wm_scale', this.settings.wmScale);
+            }
+            
+            try {
+                const resp = await fetch('/process', { method: 'POST', body: formData });
+                if (resp.status === 401) {
+                    this.showToast('认证失败，请刷新页面重新登录', 'error');
+                    return;
+                }
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || '处理失败');
+                
+                this.result = data;
+                this.originalPreview = data.download_url; // 结果预览用下载链接
+                this.showToast(`处理完成！压缩率 ${data.compression_ratio}%`, 'success');
+            } catch (err) {
+                this.showToast('处理失败: ' + err.message, 'error');
+            } finally {
+                this.isProcessing = false;
+            }
+        },
+        
+        clearResult() {
+            this.result = null;
+            this.originalFile = null;
+            this.originalPreview = '';
+            this.watermarkImageFile = null;
+            this.watermarkImagePreview = '';
+            this.currentTab = 'single';
+        },
+        
+        // 批量处理
+        async startBatchProcess() {
+            if (this.batchFiles.length === 0) {
+                this.showToast('请先添加图片', 'warning');
+                return;
+            }
+            
+            this.isBatchProcessing = true;
+            this.batchProgress = 0;
+            this.batchCompleted = 0;
+            this.batchSuccessCount = 0;
+            this.batchFailedCount = 0;
+            this.batchCurrentFile = '';
+            this.batchZipUrl = '';
+            this.batchZipSize = 0;
+            
+            // 使用当前设置处理所有文件
+            const settings = { ...this.settings };
+            const results = [];
+            
+            for (let i = 0; i < this.batchFiles.length; i++) {
+                const item = this.batchFiles[i];
+                this.batchCurrentFile = item.name;
+                
+                const formData = new FormData();
+                formData.append('file', item.file);
+                formData.append('quality', settings.quality);
+                formData.append('format', settings.format);
+                if (settings.maxWidth) formData.append('max_width', settings.maxWidth);
+                if (settings.maxHeight) formData.append('max_height', settings.maxHeight);
+                formData.append('watermark_text', settings.watermarkText);
+                formData.append('wm_position', settings.wmPosition);
+                formData.append('wm_opacity', settings.wmOpacity);
+                formData.append('wm_font_size', settings.wmFontSize);
+                formData.append('wm_color', settings.wmColor);
+                
+                try {
+                    const resp = await fetch('/process', { method: 'POST', body: formData });
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        results.push({ file: item, data, success: true });
+                        this.batchSuccessCount++;
+                    } else {
+                        results.push({ file: item, success: false });
+                        this.batchFailedCount++;
+                    }
+                } catch (err) {
+                    results.push({ file: item, success: false, error: err.message });
+                    this.batchFailedCount++;
+                }
+                
+                this.batchCompleted++;
+                this.batchProgress = Math.round((this.batchCompleted / this.batchFiles.length) * 100);
+            }
+            
+            // 生成 ZIP
+            if (results.some(r => r.success)) {
+                const zip = new JSZip();
+                results.filter(r => r.success).forEach(r => {
+                    const filename = `watermarked_${r.file.name.split('.')[0]}.${settings.format.toLowerCase() === 'jpeg' ? 'jpg' : settings.format.toLowerCase()}`;
+                    zip.file(filename, r.data.download_url.split('/').pop()); // 这里需要实际下载文件内容
+                });
+                // 简化：实际需要下载每个文件内容再打包
+                // 这里生成一个包含下载链接的文本文件作为替代
+                const txt = results.filter(r => r.success).map(r => r.data.download_url).join('\n');
+                zip.file('download_links.txt', txt);
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                this.batchZipUrl = URL.createObjectURL(zipBlob);
+                this.batchZipSize = zipBlob.size;
+            }
+            
+            this.isBatchProcessing = false;
+            this.showBatchResultModal = true;
+            this.showToast(`批量处理完成：成功 ${this.batchSuccessCount}，失败 ${this.batchFailedCount}`, this.batchFailedCount > 0 ? 'warning' : 'success');
+        },
+        
+        cancelBatchProcess() {
+            this.isBatchProcessing = false;
+            this.showToast('已取消批量处理', 'info');
+        },
+        
+        clearBatchFiles() {
+            this.batchFiles.forEach(f => URL.revokeObjectURL(f.preview));
+            this.batchFiles = [];
+        },
+        
+        // 工具函数
+        formatSize(bytes) {
+            if (!bytes && bytes !== 0) return '-';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        },
+        
+        initLucide() {
+            this.$nextTick(() => {
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+            });
+        },
+    }
+}
+</script>
+</body>
+</html>

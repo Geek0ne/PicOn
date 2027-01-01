@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  image-watermark:
+    build: .
+    container_name: image-watermark-web
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data/uploads:/tmp/uploads
+      - ./data/outputs:/tmp/outputs
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+# 使用方法：
+# 1. 构建并启动：docker-compose up -d --build
+# 2. 查看日志：docker-compose logs -f
+# 3. 停止：docker-compose down
+# 4. 访问：http://<本机IP>:8080
