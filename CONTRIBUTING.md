@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你对 **图片水印工箱** 的关注与贡献！🎉
+感谢你对 **PicOn** 的关注与贡献！🎉
 
 ---
 
@@ -10,8 +10,8 @@
 ```bash
 # 1. Fork 本仓库到你的 GitHub
 # 2. 克隆你的 Fork
-git clone https://github.com/your-username/image-watermark-web.git
-cd image-watermark-web
+git clone https://github.com/your-username/PicOn.git
+cd PicOn
 
 # 3. 创建虚拟环境
 python3 -m venv venv
@@ -315,8 +315,8 @@ git push origin main --tags
 
 ## 📞 获取帮助
 
-- **开发问题**: [GitHub Discussions](https://github.com/yourname/image-watermark-web/discussions)
-- **Bug 报告**: [GitHub Issues](https://github.com/yourname/image-watermark-web/issues) (使用模板)
+- **开发问题**: [GitHub Discussions](https://github.com/yourname/PicOn/discussions)
+- **Bug 报告**: [GitHub Issues](https://github.com/yourname/PicOn/issues) (使用模板)
 - **安全漏洞**: 发邮件至 security@yourdomain.com (请勿公开 Issue)
 - **实时交流**: Discord/Slack (如有)
 

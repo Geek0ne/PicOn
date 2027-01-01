@@ -1,4 +1,4 @@
-# 图片压缩添加水印 Web 系统
+# PicOn
 
 > **生产级安全、Docker 化部署、多平台适配**的图片处理在线工具
 
@@ -103,7 +103,7 @@
 
 ### 目录结构
 ```
-image-watermark-web/
+pic-on/
 ├── app.py                      # 主应用 (Flask + 安全中间件)
 ├── Dockerfile                  # 生产镜像构建
 ├── docker-compose.yml          # 开发/测试环境编排
@@ -145,7 +145,7 @@ image-watermark-web/
 
 ```bash
 # 1. 克隆/进入项目目录
-cd /root/image-watermark-web
+cd /root/PicOn
 
 # 2. 构建并启动（无认证，直接可用）
 docker compose up -d --build
@@ -190,7 +190,7 @@ python app.py
 
 #### 1. 生成认证凭据
 ```bash
-cd /root/image-watermark-web
+cd /root/pic-on
 python generate_auth.py
 # 输入用户名/密码，得到类似：
 # AUTH_USERNAME=admin
@@ -369,7 +369,7 @@ primary_region = "hkg"  # 香港节点，国内访问快
 ```bash
 # 1. 推送代码到 GitHub/GitLab
 git init && git add . && git commit -m "init"
-git remote add origin https://github.com/yourname/image-watermark-web.git
+git remote add origin https://github.com/yourname/pic-on.git
 git push -u origin main
 
 # 2. Railway 连接仓库
@@ -460,7 +460,7 @@ spec:
     spec:
       containers:
       - name: app
-        image: your-registry/image-watermark-web:latest
+        image: your-registry/pic-on:latest
         ports:
         - containerPort: 8080
         env:
@@ -573,11 +573,11 @@ kubectl get ingress -n image-watermark
 
 ```bash
 # 1. 构建并推送镜像
-gcloud builds submit --tag gcr.io/PROJECT_ID/image-watermark-web .
+gcloud builds submit --tag gcr.io/PROJECT_ID/pic-on .
 
 # 2. 部署到 Cloud Run
 gcloud run deploy image-watermark \
-  --image gcr.io/PROJECT_ID/image-watermark-web \
+  --image gcr.io/PROJECT_ID/pic-on \
   --platform managed \
   --region asia-east1 \
   --allow-unauthenticated \
@@ -627,8 +627,8 @@ gcloud run deploy image-watermark \
 
 ```bash
 # 1. Fork/Clone 仓库
-git clone https://github.com/yourname/image-watermark-web.git
-cd image-watermark-web
+git clone https://github.com/yourname/pic-on.git
+cd pic-on
 
 # 2. 创建虚拟环境
 python3 -m venv venv
@@ -750,7 +750,7 @@ tar -xzf backup-20270101.tar.gz
 1. 确认 `.env` 中 `AUTH_PASSWORD_HASH` 正确（用 `generate_auth.py` 生成）
 2. 确认容器已重启加载新环境变量：`docker compose restart image-watermark`
 3. 检查浏览器是否缓存了旧凭据，尝试无痕模式
-4. 查看日志：`docker logs image-watermark-web | grep auth_failed`
+4. 查看日志：`docker logs pic-on | grep auth_failed`
 
 ### Q3: 处理接口返回 429 Too Many Requests
 **A**：触发限流。调整 `.env`：
@@ -850,8 +850,8 @@ MIT License - 详见 [LICENSE](LICENSE)
 
 ## 📞 支持与反馈
 
-- **Issues**：[GitHub Issues](https://github.com/yourname/image-watermark-web/issues)
-- **Discussions**：[GitHub Discussions](https://github.com/yourname/image-watermark-web/discussions)
+- **Issues**：[GitHub Issues](https://github.com/yourname/pic-on/issues)
+- **Discussions**：[GitHub Discussions](https://github.com/yourname/pic-on/discussions)
 - **Security**：发现安全漏洞请发邮件至 security@yourdomain.com（而非公开 Issue）
 
 ---

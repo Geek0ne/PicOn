@@ -1,4 +1,4 @@
-# Makefile for Image Watermark Web
+# Makefile for PicOn
 # 常用开发/部署命令封装
 
 .PHONY: help install dev test lint format typecheck build run clean docker-build docker-run deploy
@@ -11,12 +11,12 @@ PYTHON := python3
 PIP := pip
 DOCKER := docker
 COMPOSE := docker compose
-APP_NAME := image-watermark-web
+APP_NAME := pic-on
 VERSION := $(shell grep '^version' pyproject.toml | sed 's/.*"\(.*\)".*/\1/')
 
 # 帮助信息
 help:
-	@echo "Image Watermark Web - 常用命令"
+	@echo "PicOn - 常用命令"
 	@echo ""
 	@echo "开发环境:"
 	@echo "  make install       安装开发依赖"

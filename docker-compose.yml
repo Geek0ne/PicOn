@@ -1,9 +1,9 @@
 version: '3.8'
 
 services:
-  image-watermark:
+  pic-on:
     build: .
-    container_name: image-watermark-web
+    container_name: pic-on
     ports:
       - "8080:8080"
     volumes:

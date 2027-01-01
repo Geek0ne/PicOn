@@ -4,6 +4,12 @@ FROM python:3.11-slim
 # 设置工作目录
 WORKDIR /app
 
+# 标签
+LABEL org.opencontainers.image.title="PicOn"
+LABEL org.opencontainers.image.description="PicOn - 批量图片压缩、水印添加、格式转换"
+LABEL org.opencontainers.image.version="0.1.0"
+LABEL org.opencontainers.image.source="https://github.com/yourname/PicOn"
+
 # 安装系统依赖（Pillow 需要的库 + 字体 + libmagic）
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libjpeg-dev \

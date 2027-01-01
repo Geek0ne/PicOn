@@ -1,6 +1,6 @@
 # 部署指南 v0.1
 
-> 图片水印工箱 - 多环境部署指南
+> PicOn - 多环境部署指南
 
 ---
 
@@ -45,8 +45,8 @@ docker compose version
 #### 2. 部署项目
 ```bash
 # 克隆项目
-git clone https://github.com/yourname/image-watermark-web.git
-cd image-watermark-web
+git clone https://github.com/yourname/PicOn.git
+cd PicOn
 
 # 生成认证凭据
 python3 generate_auth.py
@@ -140,13 +140,13 @@ sudo dpkg -i cloudflared-linux-amd64.deb
 cloudflared tunnel login
 
 # 3. 创建隧道
-cloudflared tunnel create image-watermark
+cloudflared tunnel create pic-on
 
 # 4. 配置路由 (假设域名 watermark.yourdomain.com)
-cloudflared tunnel route dns image-watermark watermark.yourdomain.com
+cloudflared tunnel route dns pic-on watermark.yourdomain.com
 
 # 5. 运行隧道 (指向本地 8080)
-cloudflared tunnel --url http://localhost:8080 run image-watermark
+cloudflared tunnel --url http://localhost:8080 run pic-on
 ```
 
 **作为 systemd 服务常驻**:
@@ -189,7 +189,7 @@ curl -L https://fly.io/install.sh | sh
 fly auth login
 
 # 3. 初始化项目
-fly launch --dockerfile Dockerfile --name image-watermark --no-deploy
+fly launch --dockerfile Dockerfile --name pic-on --no-deploy
 
 # 4. 编辑 fly.toml 添加环境变量
 # [env]
@@ -202,12 +202,12 @@ fly secrets set AUTH_PASSWORD_HASH="pbkdf2:sha256:600000$..."
 # 6. 部署
 fly deploy
 
-# 7. 访问 https://image-watermark.fly.dev
+# 7. 访问 https://pic-on.fly.dev
 ```
 
 **fly.toml 示例**:
 ```toml
-app = "image-watermark"
+app = "pic-on"
 primary_region = "hkg"  # 香港节点，国内访问快
 
 [build]
@@ -239,8 +239,8 @@ primary_region = "hkg"  # 香港节点，国内访问快
 ```bash
 # 1. 推送代码到 GitHub
 git init && git add . && git commit -m "init"
-git remote add origin https://github.com/yourname/image-watermark-web.git
-git push -u origin main
+git remote add origin https://github.com/yourname/PicOn.git
+.git push -u origin main
 
 # 2. Railway 连接仓库
 # 访问 https://railway.app → New Project → Deploy from GitHub
@@ -298,13 +298,13 @@ kubectl get ingress -n image-watermark
 ### 日志查看
 ```bash
 # Docker Compose
-docker compose -f docker-compose.prod.yml logs -f image-watermark
+docker compose -f docker-compose.prod.yml logs -f pic-on
 docker compose -f docker-compose.prod.yml logs -f caddy
-docker compose -f docker-compose.prod.yml logs -f redis
+# docker compose -f docker-compose.prod.yml logs -f redis  # 如有单独 redis 服务
 
 # Kubernetes
-kubectl logs -n image-watermark -l app=image-watermark -f
-kubectl logs -n image-watermark -l app=redis -f
+kubectl logs -n pic-on -l app=pic-on -f
+kubectl logs -n pic-on -l app=redis -f
 ```
 
 ### 健康检查
@@ -313,7 +313,7 @@ kubectl logs -n image-watermark -l app=redis -f
 curl -s https://your-domain.com/health | jq .
 
 # 容器级
-docker ps --filter "name=image-watermark" --format "table {{.Names}}\t{{.Status}}"
+docker ps --filter "name=pic-on" --format "table {{.Names}}\t{{.Status}}"
 ```
 
 ### 证书自动续期
@@ -324,7 +324,7 @@ Caddy 内置 Let's Encrypt 自动续期，**无需人工干预**。确保：
 
 手动检查：
 ```bash
-docker exec image-watermark-caddy caddy list-certificates
+docker exec pic-on-caddy caddy list-certificates
 ```
 
 ### 备份与恢复
@@ -357,9 +357,9 @@ deploy:
 
 | 现象 | 排查步骤 |
 |------|----------|
-| 502 Bad Gateway | 1. `docker ps` 检查容器状态 2. `docker logs image-watermark-web` 查看应用日志 3. 检查 Caddy 配置和 upstream 地址 |
-| 证书申请失败 | 1. `dig +short your-domain.com` 检查 DNS 2. 确认 80/443 端口可达 3. `docker logs image-watermark-caddy` 查看 Caddy 日志 |
-| 认证总是失败 | 1. 确认 `.env` 中 `AUTH_PASSWORD_HASH` 正确 2. `docker compose restart image-watermark` 重启加载新配置 3. 清理浏览器缓存/无痕模式测试 |
+| 502 Bad Gateway | 1. `docker ps` 检查容器状态 2. `docker logs pic-on` 查看应用日志 3. 检查 Caddy 配置和 upstream 地址 |
+| 证书申请失败 | 1. `dig +short your-domain.com` 检查 DNS 2. 确认 80/443 端口可达 3. `docker logs pic-on-caddy` 查看 Caddy 日志 |
+| 认证总是失败 | 1. 确认 `.env` 中 `AUTH_PASSWORD_HASH` 正确 2. `docker compose restart pic-on` 重启加载新配置 3. 清理浏览器缓存/无痕模式测试 |
 | 429 Too Many Requests | 1. 调整 `.env` 限流配置 2. 增加 Redis 实例规格 3. 检查是否被恶意请求攻击 |
 | 容器频繁重启/OOM | 1. `docker stats` 查看内存使用 2. 调整 `deploy.resources.limits.memory` 3. 检查代码内存泄漏 |
 
@@ -367,7 +367,7 @@ deploy:
 
 ## 📞 获取帮助
 
-- **部署问题**: [GitHub Issues](https://github.com/yourname/image-watermark-web/issues)
+- **部署问题**: [GitHub Issues](https://github.com/yourname/PicOn/issues)
 - **安全漏洞**: security@yourdomain.com
 - **文档改进**: PR 欢迎
 

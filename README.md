@@ -1,4 +1,4 @@
-# 图片水印工箱 v0.1
+# PicOn v0.1
 
 > **批量图片压缩、水印添加、格式转换、REST API** — 开箱即用的图片处理工具箱
 
@@ -32,8 +32,8 @@
 
 ```bash
 # 1. 克隆项目
-git clone https://github.com/yourname/image-watermark-web.git
-cd image-watermark-web
+git clone https://github.com/yourname/PicOn.git
+cd PicOn
 
 # 2. 生成认证密码（可选，留空则无认证）
 python generate_auth.py
@@ -158,7 +158,7 @@ chmod +x deploy.sh
 ## 📁 项目结构
 
 ```
-image-watermark-web/
+PicOn/
 ├── .github/workflows/ci.yml      # CI/CD
 ├── .github/dependabot.yml        # 依赖自动更新
 ├── .gitignore
@@ -177,7 +177,6 @@ image-watermark-web/
 │   ├── DESIGN.md                 # 设计规范
 │   ├── API.md                    # API 文档
 │   └── DEPLOY.md                 # 部署指南
-├── docs/                         # 文档目录
 ├── data/                         # 数据持久化
 ├── logs/                         # 日志目录
 ├── README.md
@@ -197,8 +196,8 @@ image-watermark-web/
 
 ```bash
 # 1. Fork/Clone 仓库
-git clone https://github.com/yourname/image-watermark-web.git
-cd image-watermark-web
+git clone https://github.com/yourname/PicOn.git
+cd PicOn
 
 # 2. 创建虚拟环境
 python3 -m venv venv
@@ -287,8 +286,8 @@ MIT License - 详见 [LICENSE](LICENSE)
 
 ## 📞 支持与反馈
 
-- **Issues**：[GitHub Issues](https://github.com/yourname/image-watermark-web/issues)
-- **Discussions**：[GitHub Discussions](https://github.com/yourname/image-watermark-web/discussions)
+- **Issues**：[GitHub Issues](https://github.com/yourname/PicOn/issues)
+- **Discussions**：[GitHub Discussions](https://github.com/yourname/PicOn/discussions)
 - **Security**：发现安全漏洞请发邮件至 security@yourdomain.com
 
 ---

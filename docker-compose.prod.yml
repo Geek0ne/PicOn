@@ -4,7 +4,7 @@ services:
   # Redis - 用于限流存储
   redis:
     image: redis:7-alpine
-    container_name: image-watermark-redis
+    container_name: pic-on-redis
     command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_data:/data
@@ -18,9 +18,9 @@ services:
       retries: 3
 
   # 后端应用
-  image-watermark:
+  pic-on:
     build: .
-    container_name: image-watermark-web
+    container_name: pic-on
     environment:
       # 认证配置（生产环境必须设置！）
       - AUTH_USERNAME=admin
@@ -58,7 +58,7 @@ services:
   # Caddy - 自动 HTTPS 反代
   caddy:
     image: caddy:2-alpine
-    container_name: image-watermark-caddy
+    container_name: pic-on-caddy
     ports:
       - "80:80"
       - "443:443"
@@ -69,13 +69,13 @@ services:
       - caddy_config:/config
       - ./logs/caddy:/var/log/caddy
     networks:
-      - watermark-net
+      - pic-on-net
     restart: unless-stopped
     depends_on:
-      - image-watermark
+      - pic-on
 
 networks:
-  watermark-net:
+  pic-on-net:
     driver: bridge
 
 volumes:

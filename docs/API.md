@@ -394,6 +394,6 @@ API 版本通过 URL 路径前缀区分 (当前 v1 隐式)：
 
 ## 📞 技术支持
 
-- API 问题: [GitHub Issues](https://github.com/yourname/image-watermark-web/issues)
+- API 问题: [GitHub Issues](https://github.com/yourname/PicOn/issues)
 - 安全漏洞: security@yourdomain.com
 - 文档改进: PR 欢迎

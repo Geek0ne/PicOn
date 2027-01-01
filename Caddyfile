@@ -14,7 +14,7 @@
 
 your-domain.com {
     # 反代到后端应用
-    reverse_proxy image-watermark:8080 {
+    reverse_proxy pic-on:8080 {
         # 超时配置
         transport http {
             read_timeout   60s
@@ -61,5 +61,5 @@ your-domain.com {
 
 # 内网直连（不需要 HTTPS 时用，注释掉上面的域名块启用这个）
 # :8080 {
-#     reverse_proxy image-watermark:8080
+#     reverse_proxy pic-on:8080
 # }
