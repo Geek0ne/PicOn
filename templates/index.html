@@ -7,7 +7,7 @@
     <meta name="description" content="PicOn - 批量图片压缩、水印添加、格式转换 - 开箱即用的图片处理工具">
     
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.staticfile.net/tailwindcss/3.4.1/tailwind.min.css" rel="stylesheet"
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -57,15 +57,15 @@
     </script>
     
     <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js"></script>
+    <script src="https://cdn.staticfile.net/alpinejs/3.13.5/cdn.min.js"></script>
     
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.staticfile.net">
+    <link rel="preconnect" href="https://fonts.gstatic.net" crossorigin>
+    <link href="https://fonts.staticfile.net/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.staticfile.net/lucide/0.263.0/lucide.min.js"></script>
     
     <style>
         /* 基础样式重置 */
@@ -1368,9 +1368,19 @@ function app() {
             this.$nextTick(() => {
                 if (window.lucide) {
                     lucide.createIcons();
+                } else {
+                    console.warn('Lucide icons not loaded');
                 }
             });
         },
+    },
+    mounted() {
+        // 初始化 Lucide 图标
+        this.initLucide();
+        // 标签页切换时重新初始化图标
+        this.$watch('currentTab', () => {
+            this.$nextTick(() => this.initLucide());
+        });
     }
 }
 </script>
